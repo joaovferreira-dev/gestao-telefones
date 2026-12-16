@@ -1,0 +1,24 @@
+# Atualização — importação sistema externo e Dump
+
+## Conteúdo
+- `backend/app/models.py`: mantém os modelos atuais e inclui `ExternalRecord` e `DumpRecord`.
+- `backend/app/productivity.py`: lista centralizada dos 22 status do Dump aprovados pelo usuário.
+- `backend/app/routers/imports.py`: detecção automática do formato sistema externo/Dump, leitura XLSX em modo streaming, limite de 60 MB, armazenamento em lotes e ignorar reimportação de linhas idênticas.
+- `backend/app/routers/dashboard.py`: contadores para telefones sistema externo e tentativas do Dump.
+- `backend/app/routers/contacts.py`: consulta calcula total e tentativas produtivas com base no Dump.
+- `backend/app/routers/exports.py`: mailing usa taxa de produtividade do Dump.
+- `frontend/src/App.tsx` e `frontend/src/style.css`: métricas e mensagem da importação atualizadas.
+
+## Regras implementadas
+1. Todos os registros aceitos da Base sistema externo são marcados como produtivos.
+2. No Dump, somente os 22 status listados em `productivity.py` são produtivos. Outros status são mantidos como não produtivos para preservar o histórico.
+3. Telefone sistema externo é composto por DDD + FONE quando FONE contém 8 ou 9 dígitos locais; números com DDD já presente não recebem outro DDD.
+4. Os campos originais e o status original ficam guardados em tabelas próprias.
+5. A identidade de cada linha é calculada por SHA-256 dos campos normalizados; linhas com conteúdo idêntico são ignoradas nas reimportações. Atenção: duas linhas totalmente idênticas também serão tratadas como duplicadas.
+6. As colunas `attempted_at` são interpretadas como horário local de São Paulo quando não têm fuso horário e armazenadas em UTC; há fallback de UTC-3 para Windows sem base IANA instalada.
+7. As tabelas atuais de usuários e localização não são apagadas. `create_all` cria apenas tabelas ausentes; não é uma ferramenta de migração geral.
+
+## Aplicação
+Extraia este ZIP sobre a pasta raiz do projeto, permitindo substituir apenas os arquivos com os mesmos caminhos. O ZIP não contém `.env`, senhas, banco de dados, `node_modules` ou ambiente virtual.
+
+Antes do primeiro uso, mantenha o backup do código e do PostgreSQL. Reinicie o backend para recarregar os módulos e execute um teste de compilação Python. Comece com o Dump menor e confirme os contadores antes de importar o sistema externo. Não execute os arquivos em produção sem validação e política corporativa de backup.
